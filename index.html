@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asiento Transbank Débito</title>
+<style>
+  body{font-family:Arial,sans-serif;margin:20px;color:#222}
+  fieldset{border:1px solid #ccc;border-radius:6px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  input[type=text]{width:90px;padding:3px}
+  button{padding:8px 16px;cursor:pointer}
+  .wrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+  th,td{border:1px solid #ccc;padding:4px 8px;white-space:nowrap}
+  th{background:#f0f0f0}
+  td.num{text-align:right}
+  tr.alerta{background:#fff3cd}
+  .ok{color:#137333}.error{color:#b3261e;font-weight:bold}
+</style>
+</head>
+<body>
+<h2>Asiento contable Transbank - Débito</h2>
+
+<fieldset>
+  <legend>Archivos (.dat o .csv, puede seleccionar los 3)</legend>
+  <input type="file" id="archivos" accept=".dat,.csv,.txt" multiple>
+  <button type="button" id="limpiar">Limpiar</button>
+</fieldset>
+
+<fieldset>
+  <legend>Opciones</legend>
+  <label>Fecha asiento
+    <select id="tipoFecha"><option value="abono">Fecha de abono</option><option value="venta">Fecha de venta (por documento)</option></select>
+  </label>
+  <label><input type="checkbox" id="incB" checked> Boletas (B)</label>
+  <label><input type="checkbox" id="incF" checked> Facturas (F)</label>
+  <label><input type="checkbox" id="incS" checked> Sin número</label>
+  <label><input type="checkbox" id="miles"> CSV con punto de miles</label>
+</fieldset>
+
+<fieldset>
+  <legend>Cuentas</legend>
+  <label>Venta <input type="text" id="ctaVenta" value="1130004"></label>
+  <label>Banco <input type="text" id="ctaBanco" value="1111020"></label>
+  <label>Gasto bancario <input type="text" id="ctaGasto" value="5526001"></label>
+  <label>Columna 4 <input type="text" id="col4" value="1000000"></label>
+</fieldset>
+
+<div id="mensajes"></div>
+<div class="wrap">
+  <table>
+    <thead><tr><th>linea</th><th>fecha</th><th>cuenta</th><th></th><th>debe</th><th>haber</th><th>descripcion</th><th>boleta</th></tr></thead>
+    <tbody id="cuerpo"></tbody>
+    <tfoot id="pie"></tfoot>
+  </table>
+</div>
+<button type="button" id="exportar" disabled>Exportar CSV</button>
+
+<script id="logica">
+function aNumero(t) {
+  return parseInt(String(t || '0').replace(/\./g, '').trim(), 10) || 0;
+}
+function conMiles(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+// 0000B41462 => {tipo:'B', numero:'41462'}
+function leerDocumento(t) {
+  var m = String(t || '').trim().match(/^0*([BF])0*(\d+)$/i);
+  return m ? { tipo: m[1].toUpperCase(), numero: m[2] } : { tipo: 'S', numero: '' };
+}
+function parsearDat(texto, nombre) {
+  var lineas = texto.replace(/^\uFEFF/, '').split(/\r?\n/);
+  var inicio = -1, totalAbono = null;
+  for (var i = 0; i < lineas.length; i++) {
+    var c = lineas[i].split(';');
+    if (c[0].trim() === 'Total abono') totalAbono = aNumero(c[1]);
+    if (c[0].trim() === 'Tipo de movimiento') { inicio = i; break; }
+  }
+  if (inicio < 0) throw new Error(nombre + ': no se encontró la tabla "Tipo de movimiento"');
+
+  var cab = lineas[inicio].split(';').map(function (x) { return x.trim(); });
+  var requeridas = ['Medio de pago', 'Fecha de movimiento', 'Fecha de abono/retencion',
+    'Monto venta valido para abono (+)', 'Comision Transbank (-)', 'IVA comision Transbank (-)', 'Nro de boleta'];
+  requeridas.forEach(function (r) {
+    if (cab.indexOf(r) < 0) throw new Error(nombre + ': falta la columna "' + r + '"');
+  });
+
+  var ventas = [], omitidas = 0;
+  lineas.slice(inicio + 1).forEach(function (l) {
+    if (!l.trim()) return;
+    var c = l.split(';');
+    function v(col) { var p = cab.indexOf(col); return p < 0 ? '' : (c[p] || '').trim(); }
+    if (v('Tipo de movimiento') !== 'Venta' || v('Medio de pago') !== 'Debito') { omitidas++; return; }
+    var doc = leerDocumento(v('Nro de boleta'));
+    ventas.push({
+      id: [v('Numero unico'), v('Codigo de autorizacion de venta'), v('Fecha de movimiento'), v('Monto original de venta')].join('|'),
+      archivo: nombre,
+      fechaVenta: v('Fecha de movimiento').split(' ')[0].replace(/\//g, '-'),
+      fechaAbono: v('Fecha de abono/retencion').split(' ')[0].replace(/\//g, '-'),
+      monto: aNumero(v('Monto venta valido para abono (+)')),
+      gasto: aNumero(v('Comision Transbank (-)')) + aNumero(v('IVA comision Transbank (-)')) +
+             aNumero(v('Comision asociada a producto (-)')) + aNumero(v('IVA asociada a producto (-)')),
+      tipo: doc.tipo, numero: doc.numero, local: v('Codigo de comercio')
+    });
+  });
+  return { nombre: nombre, ventas: ventas, omitidas: omitidas, totalAbono: totalAbono };
+}
+function claveFecha(f) { return f.split('-').reverse().join(''); }
+
+// Genera un asiento por cada fecha de abono
+function generarAsiento(ventas, op) {
+  var grupos = {};
+  ventas.forEach(function (v) {
+    if (!op.incluir[v.tipo]) return;
+    (grupos[v.fechaAbono] = grupos[v.fechaAbono] || []).push(v);
+  });
+  var filas = [], n = 0;
+  function agregar(fecha, cuenta, debe, haber, desc, boleta, venta) {
+    n += 10;
+    filas.push({ linea: n, fecha: fecha, cuenta: cuenta, col4: op.col4, debe: debe, haber: haber,
+                 descripcion: desc, boleta: boleta, venta: venta || null });
+  }
+  Object.keys(grupos).sort(function (a, b) { return claveFecha(a).localeCompare(claveFecha(b)); }).forEach(function (f) {
+    var total = 0, gasto = 0;
+    grupos[f].forEach(function (v) {
+      var desc = v.tipo === 'F' ? 'Pago factura ' + v.numero :
+                 v.numero ? 'Pago boleta ' + v.numero : 'Pago sin boleta';
+      agregar(op.tipoFecha === 'venta' ? v.fechaVenta : f, op.ctaVenta, '', v.monto, desc, v.numero, v);
+      total += v.monto; gasto += v.gasto;
+    });
+    if (gasto) {
+      agregar(f, op.ctaBanco, '', gasto, 'Banco ITAU', '');
+      agregar(f, op.ctaGasto, gasto, '', 'Gastos Bancarios', '');
+    }
+    agregar(f, op.ctaBanco, total, '', 'Ingreso Transbank Itau', '');
+  });
+  return filas;
+}
+function generarCsv(filas, miles) {
+  function monto(x) { return x === '' ? '' : (miles ? conMiles(x) : x); }
+  function celda(x) { x = String(x); return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+  var out = ['linea;fecha;cuenta;;debe;haber;descripcion;boleta'];
+  filas.forEach(function (f) {
+    out.push([f.linea, f.fecha, f.cuenta, f.col4, monto(f.debe), monto(f.haber), f.descripcion, f.boleta].map(celda).join(';'));
+  });
+  return out.join('\r\n') + '\r\n';
+}
+</script>
+
+<script>
+(function () {
+  var cargados = [], errores = [], filas = [];
+  function $(id) { return document.getElementById(id); }
+
+  function leerArchivo(file) {
+    return file.arrayBuffer().then(function (buf) {
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+      catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+    });
+  }
+
+  $('archivos').addEventListener('change', function () {
+    var files = Array.prototype.slice.call(this.files);
+    this.value = '';
+    errores = [];
+    Promise.all(files.map(function (f) {
+      return leerArchivo(f).then(function (t) { return parsearDat(t, f.name); })
+        .catch(function (e) { errores.push(e.message); return null; });
+    })).then(function (res) {
+      res.filter(Boolean).forEach(function (r) {
+        cargados = cargados.filter(function (c) { return c.nombre !== r.nombre; });
+        cargados.push(r);
+      });
+      render();
+    });
+  });
+
+  function ventasUnicas() {
+    var vistos = {}, lista = [], dup = 0;
+    cargados.forEach(function (a) {
+      a.ventas.forEach(function (v) {
+        if (vistos[v.id]) { dup++; return; }
+        vistos[v.id] = true; lista.push(v);
+      });
+    });
+    return { lista: lista, dup: dup };
+  }
+
+  function mensaje(texto, clase) {
+    var p = document.createElement('p');
+    p.textContent = texto; p.className = clase || '';
+    $('mensajes').appendChild(p);
+  }
+
+  function render() {
+    var u = ventasUnicas();
+    filas = generarAsiento(u.lista, {
+      tipoFecha: $('tipoFecha').value,
+      incluir: { B: $('incB').checked, F: $('incF').checked, S: $('incS').checked },
+      ctaVenta: $('ctaVenta').value.trim(), ctaBanco: $('ctaBanco').value.trim(),
+      ctaGasto: $('ctaGasto').value.trim(), col4: $('col4').value.trim()
+    });
+
+    $('mensajes').textContent = '';
+    errores.forEach(function (e) { mensaje(e, 'error'); });
+    cargados.forEach(function (a) {
+      var neto = a.ventas.reduce(function (s, v) { return s + v.monto - v.gasto; }, 0);
+      var cuadra = a.totalAbono === neto;
+      mensaje(a.nombre + ': ' + a.ventas.length + ' ventas débito' +
+        (a.omitidas ? ', ' + a.omitidas + ' filas omitidas' : '') +
+        ' | neto calculado ' + conMiles(neto) + ' / total abono archivo ' +
+        (a.totalAbono === null ? '?' : conMiles(a.totalAbono)) + (cuadra ? ' ✔' : ' ✘ REVISAR'),
+        cuadra ? 'ok' : 'error');
+    });
+    if (u.dup) mensaje(u.dup + ' ventas repetidas entre archivos fueron ignoradas.', 'error');
+    var excl = u.lista.length - filas.filter(function (f) { return f.venta; }).length;
+    if (excl) mensaje(excl + ' ventas excluidas por el filtro: el asiento no coincidirá con el abono del banco.', 'error');
+
+    var tbody = $('cuerpo'); tbody.textContent = '';
+    var td = 0, th = 0;
+    filas.forEach(function (f) {
+      var tr = document.createElement('tr');
+      if (f.venta && !f.boleta) tr.className = 'alerta';
+      [f.linea, f.fecha, f.cuenta, f.col4,
+       f.debe === '' ? '' : conMiles(f.debe), f.haber === '' ? '' : conMiles(f.haber),
+       f.descripcion].forEach(function (val, i) {
+        var c = document.createElement('td');
+        c.textContent = val;
+        if (i === 4 || i === 5) c.className = 'num';
+        tr.appendChild(c);
+      });
+      var cb = document.createElement('td');
+      if (f.venta && (!f.boleta || f.venta.manual)) {
+        var inp = document.createElement('input');
+        inp.type = 'text'; inp.value = f.boleta; inp.placeholder = 'N° boleta';
+        inp.addEventListener('change', function () {
+          f.venta.numero = this.value.replace(/\D/g, '');
+          f.venta.tipo = f.venta.numero ? 'B' : 'S';
+          f.venta.manual = true;
+          render();
+        });
+        cb.appendChild(inp);
+      } else cb.textContent = f.boleta;
+      tr.appendChild(cb);
+      tbody.appendChild(tr);
+      td += f.debe || 0; th += f.haber || 0;
+    });
+
+    $('pie').innerHTML = filas.length ?
+      '<tr><th colspan="4">TOTALES</th><th>' + conMiles(td) + '</th><th>' + conMiles(th) + '</th>' +
+      '<th colspan="2" class="' + (td === th ? 'ok">Cuadrado' : 'error">Descuadrado') + '</th></tr>' : '';
+    $('exportar').disabled = !filas.length;
+  }
+
+  ['tipoFecha', 'incB', 'incF', 'incS', 'ctaVenta', 'ctaBanco', 'ctaGasto', 'col4'].forEach(function (id) {
+    $(id).addEventListener('change', render);
+  });
+  $('limpiar').addEventListener('click', function () { cargados = []; errores = []; render(); });
+  $('exportar').addEventListener('click', function () {
+    var blob = new Blob(['\uFEFF' + generarCsv(filas, $('miles').checked)], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'asiento_transbank_debito.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+})();
+</script>
+</body>
+</html>
