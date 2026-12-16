@@ -29,7 +29,7 @@
         <select id="tipoFecha" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"><option value="abono">Fecha de abono</option><option value="venta">Fecha de venta (por documento)</option></select>
       </label>
       <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-        <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incB" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Boletas (B)</label><label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incF" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Facturas (F)</label><label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incS" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Sin número</label>
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incB" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Boletas (B)</label><label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incF" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Facturas (F)</label><label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incS" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Sin número o formato inválido (completar a mano)</label>
         <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="miles" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">CSV con punto de miles</label>
       </div>
     </section>
@@ -220,6 +220,8 @@ function generarCsv(filas, miles) {
         cuadra ? 'ok' : 'error');
     });
     if (u.dup) mensaje(u.dup + ' ventas repetidas entre archivos fueron ignoradas.', 'error');
+    var pend = filas.filter(function (f) { return f.venta && !f.boleta; }).length;
+    if (pend) mensaje(pend + ' venta(s) sin número de boleta válido: complétalas en la columna "boleta" (celdas amarillas) antes de exportar.', 'error');
     var excl = u.lista.length - filas.filter(function (f) { return f.venta; }).length;
     if (excl) mensaje(excl + ' ventas excluidas por el filtro (sus montos no están en el asiento, pero su comisión sí está en el gasto bancario).', 'error');
 
