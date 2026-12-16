@@ -118,7 +118,7 @@ function generarAsiento(ventas, op) {
   ventas.forEach(function (v) {
     // el gasto bancario incluye la comisión de TODAS las ventas del día (también facturas)
     gastoDia[v.fechaAbono] = (gastoDia[v.fechaAbono] || 0) + v.gasto;
-    if (!op.incluir[v.tipo]) return;
+    if (v.quitada || !op.incluir[v.tipo]) return;
     (grupos[v.fechaAbono] = grupos[v.fechaAbono] || []).push(v);
   });
   var filas = [], n = 0;
@@ -199,6 +199,26 @@ function generarCsv(filas, miles) {
     $('mensajes').appendChild(p);
   }
 
+ function botonQuitar(venta, texto) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.title = texto + ' — quita la línea del asiento; su comisión sigue contando en el gasto bancario';
+  b.setAttribute('aria-label', texto);
+  b.className = 'ml-2 inline-flex items-center rounded-md p-1.5 text-red-700 ring-1 ring-red-300 hover:bg-red-50 align-middle';
+  b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">' +
+    '<path d="M3 6h18"/>' +
+    '<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
+    '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' +
+    '<path d="M10 11v6"/>' +
+    '<path d="M14 11v6"/>' +
+    '</svg>';
+  b.addEventListener('click', function () {
+    if (venta.tipo === 'S' || venta.tipo === 'B') venta.tipo = 'F';
+    venta.quitada = true; render();
+  });
+  return b;
+}
+
   function render() {
     var u = ventasUnicas();
     filas = generarAsiento(u.lista, {
@@ -222,7 +242,19 @@ function generarCsv(filas, miles) {
     if (u.dup) mensaje(u.dup + ' ventas repetidas entre archivos fueron ignoradas.', 'error');
     var pend = filas.filter(function (f) { return f.venta && !f.boleta; }).length;
     if (pend) mensaje(pend + ' venta(s) sin número de boleta válido: complétalas en la columna "boleta" (celdas amarillas) antes de exportar.', 'error');
-    var excl = u.lista.length - filas.filter(function (f) { return f.venta; }).length;
+    var quitadas = u.lista.filter(function (v) { return v.quitada; });
+    if (quitadas.length) {
+      var q = document.createElement('p');
+      q.className = 'flex items-center justify-between rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200';
+      var qt = document.createElement('span');
+      qt.textContent = quitadas.length + ' factura(s) quitada(s) del asiento por $' + conMiles(quitadas.reduce(function (s, v) { return s + v.monto; }, 0)) + ' (su comisión sigue incluida en el gasto bancario).';
+      var qb = document.createElement('button');
+      qb.type = 'button'; qb.textContent = 'Restaurar';
+      qb.className = 'ml-3 rounded-md px-2 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-white';
+      qb.addEventListener('click', function () { quitadas.forEach(function (v) { v.quitada = false; }); render(); });
+      q.appendChild(qt); q.appendChild(qb); $('mensajes').appendChild(q);
+    }
+    var excl = u.lista.length - quitadas.length - filas.filter(function (f) { return f.venta; }).length;
     if (excl) mensaje(excl + ' ventas excluidas por el filtro (sus montos no están en el asiento, pero su comisión sí está en el gasto bancario).', 'error');
 
     var tbody = $('cuerpo'); tbody.textContent = '';
@@ -249,7 +281,11 @@ function generarCsv(filas, miles) {
           render();
         });
         cb.appendChild(inp);
-      } else cb.textContent = f.boleta;
+        cb.appendChild(botonQuitar(f.venta, 'Es factura · quitar'));
+      } else {
+        cb.appendChild(document.createTextNode(f.boleta));
+        if (f.venta && f.venta.tipo === 'F') cb.appendChild(botonQuitar(f.venta, 'Quitar'));
+      }
       tr.appendChild(cb);
       tbody.appendChild(tr);
       td += f.debe || 0; th += f.haber || 0;
