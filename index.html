@@ -30,6 +30,7 @@
       </label>
       <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2">
         <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incB" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Boletas (B)</label><label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incF" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Facturas (F)</label><label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incS" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Sin número o formato inválido (completar a mano)</label>
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="fechaTexto" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Fecha como texto (Excel)</label>
         <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="miles" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">CSV con punto de miles</label>
       </div>
     </section>
@@ -143,12 +144,12 @@ function generarAsiento(ventas, op) {
   });
   return filas;
 }
-function generarCsv(filas, miles) {
+function generarCsv(filas, miles, fechaTexto) {
   function monto(x) { return x === '' ? '' : (miles ? conMiles(x) : x); }
-  function celda(x) { x = String(x); return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+  function celda(x) { x = String(x); if (/^="[^"]*"$/.test(x)) return x; return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
   var out = ['linea;fecha;cuenta;;debe;haber;descripcion;boleta'];
   filas.forEach(function (f) {
-    out.push([f.linea, f.fecha, f.cuenta, f.col4, monto(f.debe), monto(f.haber), f.descripcion, f.boleta].map(celda).join(';'));
+    out.push([f.linea, fechaTexto ? '="' + f.fecha + '"' : f.fecha, f.cuenta, f.col4, monto(f.debe), monto(f.haber), f.descripcion, f.boleta].map(celda).join(';'));
   });
   return out.join('\r\n') + '\r\n';
 }
@@ -199,25 +200,17 @@ function generarCsv(filas, miles) {
     $('mensajes').appendChild(p);
   }
 
- function botonQuitar(venta, texto) {
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.title = texto + ' — quita la línea del asiento; su comisión sigue contando en el gasto bancario';
-  b.setAttribute('aria-label', texto);
-  b.className = 'ml-2 inline-flex items-center rounded-md p-1.5 text-red-700 ring-1 ring-red-300 hover:bg-red-50 align-middle';
-  b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">' +
-    '<path d="M3 6h18"/>' +
-    '<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
-    '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' +
-    '<path d="M10 11v6"/>' +
-    '<path d="M14 11v6"/>' +
-    '</svg>';
-  b.addEventListener('click', function () {
-    if (venta.tipo === 'S' || venta.tipo === 'B') venta.tipo = 'F';
-    venta.quitada = true; render();
-  });
-  return b;
-}
+  function botonQuitar(venta, texto) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = texto;
+    b.title = 'Quita la línea del asiento; su comisión sigue contando en el gasto bancario';
+    b.className = 'ml-2 rounded-md px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50';
+    b.addEventListener('click', function () {
+      if (venta.tipo === 'S' || venta.tipo === 'B') venta.tipo = 'F';
+      venta.quitada = true; render();
+    });
+    return b;
+  }
 
   function render() {
     var u = ventasUnicas();
@@ -304,7 +297,7 @@ function generarCsv(filas, miles) {
   });
   $('limpiar').addEventListener('click', function () { cargados = []; errores = []; render(); });
   $('exportar').addEventListener('click', function () {
-    var blob = new Blob(['\uFEFF' + generarCsv(filas, $('miles').checked)], { type: 'text/csv;charset=utf-8' });
+    var blob = new Blob(['\uFEFF' + generarCsv(filas, $('miles').checked, $('fechaTexto').checked)], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'asiento_transbank_debito.csv';
