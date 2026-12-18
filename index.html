@@ -96,7 +96,7 @@ function parsearDat(texto, nombre) {
     if (!l.trim()) return;
     var c = l.split(';');
     function v(col) { var p = cab.indexOf(col); return p < 0 ? '' : (c[p] || '').trim(); }
-    if (v('Tipo de movimiento') !== 'Venta' || v('Medio de pago') !== 'Debito') { omitidas++; return; }
+    if (v('Tipo de movimiento') !== 'Venta' || ['Debito', 'Prepago'].indexOf(v('Medio de pago')) < 0) { omitidas++; return; }
     var doc = leerDocumento(v('Nro de boleta'));
     ventas.push({
       id: [v('Numero unico'), v('Codigo de autorizacion de venta'), v('Fecha de movimiento'), v('Monto original de venta')].join('|'),
@@ -109,7 +109,8 @@ function parsearDat(texto, nombre) {
       tipo: doc.tipo, numero: doc.numero, local: v('Codigo de comercio')
     });
   });
-  return { nombre: nombre, ventas: ventas, omitidas: omitidas, totalAbono: totalAbono };
+  var medio = (lineas.filter(function (l) { return l.indexOf('Medio de pago;') === 0; })[0] || '').split(';')[1];
+  return { nombre: nombre, medio: medio ? medio.trim().toLowerCase() : '', ventas: ventas, omitidas: omitidas, totalAbono: totalAbono };
 }
 function claveFecha(f) { return f.split('-').reverse().join(''); }
 
@@ -226,7 +227,7 @@ function generarCsv(filas, miles, fechaTexto) {
     cargados.forEach(function (a) {
       var neto = a.ventas.reduce(function (s, v) { return s + v.monto - v.gasto; }, 0);
       var cuadra = a.totalAbono === neto;
-      mensaje(a.nombre + ': ' + a.ventas.length + ' ventas débito' +
+      mensaje(a.nombre + ': ' + a.ventas.length + ' ventas ' + (a.medio || 'débito') +
         (a.omitidas ? ', ' + a.omitidas + ' filas omitidas' : '') +
         ' | neto calculado ' + conMiles(neto) + ' / total abono archivo ' +
         (a.totalAbono === null ? '?' : conMiles(a.totalAbono)) + (cuadra ? ' ✔' : ' ✘ REVISAR'),
