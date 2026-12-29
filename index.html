@@ -3,63 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Asiento Transbank Débito</title>
+<title>Asiento Transbank</title>
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
 <main class="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
   <header>
-    <h1 class="text-2xl font-bold tracking-tight">Asiento contable Transbank <span class="text-indigo-600">· Débito</span></h1>
-    <p class="mt-1 text-sm text-slate-500">Carga los archivos .dat, revisa el asiento y exporta a CSV.</p>
+    <h1 class="text-2xl font-bold tracking-tight">Asiento contable Transbank</h1>
+    <p class="mt-1 text-sm text-slate-500">Carga los archivos .dat, revisa el asiento y exporta a CSV. Cada pestaña genera su propio asiento.</p>
   </header>
 
-  <section class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-    <label for="archivos" class="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 px-4 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40">
-      <span class="text-sm font-semibold text-indigo-600">Seleccionar archivos .dat / .csv</span>
-      <span class="mt-1 text-xs text-slate-500">Puedes elegir los 3 a la vez</span>
-      <input type="file" id="archivos" accept=".dat,.csv,.txt,.xls" multiple class="mt-3 text-xs text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-white hover:file:bg-indigo-700">
-    </label>
-    <div class="mt-3 text-right"><button type="button" id="limpiar" class="rounded-md px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-300 hover:bg-slate-100">Limpiar</button></div>
-  </section>
+  <ul id="tabs" role="tablist" class="nav nav-tabs tabs-primary primary-color nav-justified flex border-b border-slate-200">
+    <li class="flex-1 text-center"><a href="#" role="tab" data-tab="debito" class="block border-b-2 px-4 py-3 text-sm font-semibold transition">Débito / Prepago</a></li>
+    <li class="flex-1 text-center"><a href="#" role="tab" data-tab="credito" class="block border-b-2 px-4 py-3 text-sm font-semibold transition">Crédito</a></li>
+  </ul>
 
-  <div class="grid gap-5 md:grid-cols-2">
-    <section class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-      <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Opciones</h2>
-      <label class="block text-sm font-medium text-slate-600">Fecha del asiento
-        <select id="tipoFecha" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"><option value="abono">Fecha de abono</option><option value="venta">Fecha de venta (por documento)</option></select>
-      </label>
-      <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-        <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incB" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Boletas (B)</label><label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incF" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Facturas (F)</label><label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="incS" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Sin número o formato inválido (completar a mano)</label>
-        <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="fechaTexto" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Fecha como texto (Excel)</label>
-        <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="miles" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">CSV con punto de miles</label>
-      </div>
-    </section>
-    <section class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-      <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Cuentas</h2>
-      <div class="grid grid-cols-2 gap-3">
-        <label class="block text-sm font-medium text-slate-600">Venta<input type="text" id="ctaVenta" value="1130004" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="block text-sm font-medium text-slate-600">Banco<input type="text" id="ctaBanco" value="1111020" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="block text-sm font-medium text-slate-600">Gasto bancario<input type="text" id="ctaGasto" value="5526001" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="block text-sm font-medium text-slate-600">Columna 4<input type="text" id="col4" value="1000000" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></label>
-      </div>
-    </section>
-  </div>
-
-  <div id="mensajes" class="space-y-2"></div>
-
-  <section class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-    <div class="overflow-x-auto">
-      <table class="min-w-full text-sm">
-        <thead class="bg-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
-          <tr><th class="px-3 py-2">linea</th><th class="px-3 py-2">fecha</th><th class="px-3 py-2">cuenta</th><th class="px-3 py-2"></th><th class="px-3 py-2 text-right">debe</th><th class="px-3 py-2 text-right">haber</th><th class="px-3 py-2">descripcion</th><th class="px-3 py-2">boleta</th></tr>
-        </thead>
-        <tbody id="cuerpo" class="divide-y divide-slate-100"></tbody>
-        <tfoot id="pie"></tfoot>
-      </table>
-    </div>
-    <p id="vacio" class="px-4 py-10 text-center text-sm text-slate-400">Aún no hay datos. Carga un archivo para ver el asiento.</p>
-  </section>
-
-  <div class="flex justify-end">
-    <button type="button" id="exportar" disabled class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300">Exportar CSV</button>
-  </div>
+  <div id="panel-debito"></div>
+  <div id="panel-credito" class="hidden"></div>
 </main>
 
 <script id="logica">
@@ -74,18 +34,32 @@ function leerDocumento(t) {
   var m = String(t || '').trim().match(/^0*([BF])0*(\d+)$/i);
   return m ? { tipo: m[1].toUpperCase(), numero: m[2] } : { tipo: 'S', numero: '' };
 }
+// 0000007639 (sin letra) => '7639' como sugerencia; 0000000000 / N/A => ''
+function sugerirNumero(t) {
+  var m = String(t || '').trim().match(/^0*(\d+)$/);
+  return m && parseInt(m[1], 10) > 0 ? m[1] : '';
+}
+// "(01/12)" => "1/12"; "S/C" => ''
+function leerCuota(t) {
+  var m = String(t || '').match(/\(\s*0*(\d+)\s*\/\s*0*(\d+)\s*\)/);
+  return m ? m[1] + '/' + m[2] : '';
+}
+var MEDIOS = ['Debito', 'Prepago', 'Credito'];
+
 function parsearDat(texto, nombre) {
   var lineas = texto.replace(/^\uFEFF/, '').split(/\r?\n/);
-  var inicio = -1, totalAbono = null;
+  var inicio = -1, totalAbono = null, medio = '';
   for (var i = 0; i < lineas.length; i++) {
     var c = lineas[i].split(';');
-    if (c[0].trim() === 'Total abono') totalAbono = aNumero(c[1]);
-    if (c[0].trim() === 'Tipo de movimiento') { inicio = i; break; }
+    var k = c[0].trim();
+    if (k === 'Medio de pago') medio = (c[1] || '').trim();
+    if (k === 'Total abono') totalAbono = aNumero(c[1]);
+    if (k === 'Tipo de movimiento') { inicio = i; break; }
   }
   if (inicio < 0) throw new Error(nombre + ': no se encontró la tabla "Tipo de movimiento"');
 
   var cab = lineas[inicio].split(';').map(function (x) { return x.trim(); });
-  var requeridas = ['Medio de pago', 'Fecha de movimiento', 'Fecha de abono/retencion',
+  var requeridas = ['Medio de pago', 'Fecha de movimiento', 'Fecha de abono/retencion', 'Nro de cuota',
     'Monto venta valido para abono (+)', 'Comision Transbank (-)', 'IVA comision Transbank (-)', 'Nro de boleta'];
   requeridas.forEach(function (r) {
     if (cab.indexOf(r) < 0) throw new Error(nombre + ': falta la columna "' + r + '"');
@@ -96,29 +70,31 @@ function parsearDat(texto, nombre) {
     if (!l.trim()) return;
     var c = l.split(';');
     function v(col) { var p = cab.indexOf(col); return p < 0 ? '' : (c[p] || '').trim(); }
-    if (v('Tipo de movimiento') !== 'Venta' || ['Debito', 'Prepago'].indexOf(v('Medio de pago')) < 0) { omitidas++; return; }
+    if (v('Tipo de movimiento') !== 'Venta' || MEDIOS.indexOf(v('Medio de pago')) < 0) { omitidas++; return; }
     var doc = leerDocumento(v('Nro de boleta'));
     ventas.push({
-      id: [v('Numero unico'), v('Codigo de autorizacion de venta'), v('Fecha de movimiento'), v('Monto original de venta')].join('|'),
+      id: [v('Numero unico'), v('Codigo de autorizacion de venta'), v('Fecha de movimiento'), v('Monto original de venta'),
+           v('Nro de cuota'), v('Fecha de abono/retencion'), v('Monto venta valido para abono (+)')].join('|'),
       archivo: nombre,
       fechaVenta: v('Fecha de movimiento').split(' ')[0].replace(/\//g, '-'),
       fechaAbono: v('Fecha de abono/retencion').split(' ')[0].replace(/\//g, '-'),
       monto: aNumero(v('Monto venta valido para abono (+)')),
       gasto: aNumero(v('Comision Transbank (-)')) + aNumero(v('IVA comision Transbank (-)')) +
              aNumero(v('Comision asociada a producto (-)')) + aNumero(v('IVA asociada a producto (-)')),
-      tipo: doc.tipo, numero: doc.numero, local: v('Codigo de comercio')
+      tipo: doc.tipo, numero: doc.numero, sugerido: sugerirNumero(v('Nro de boleta')),
+      cuota: leerCuota(v('Nro de cuota')), local: v('Codigo de comercio')
     });
   });
-  var medio = (lineas.filter(function (l) { return l.indexOf('Medio de pago;') === 0; })[0] || '').split(';')[1];
-  return { nombre: nombre, medio: medio ? medio.trim().toLowerCase() : '', ventas: ventas, omitidas: omitidas, totalAbono: totalAbono };
+  return { nombre: nombre, medio: medio, ventas: ventas, omitidas: omitidas, totalAbono: totalAbono };
 }
+function moduloDeMedio(medio) { return /^credito$/i.test(medio) ? 'credito' : 'debito'; }
 function claveFecha(f) { return f.split('-').reverse().join(''); }
 
 // Genera un asiento por cada fecha de abono
 function generarAsiento(ventas, op) {
   var grupos = {}, gastoDia = {};
   ventas.forEach(function (v) {
-    // el gasto bancario incluye la comisión de TODAS las ventas del día (también facturas)
+    // el gasto bancario incluye la comisión de TODAS las ventas del día (también las quitadas o excluidas)
     gastoDia[v.fechaAbono] = (gastoDia[v.fechaAbono] || 0) + v.gasto;
     if (v.quitada || !op.incluir[v.tipo]) return;
     (grupos[v.fechaAbono] = grupos[v.fechaAbono] || []).push(v);
@@ -127,14 +103,15 @@ function generarAsiento(ventas, op) {
   function agregar(fecha, cuenta, debe, haber, desc, boleta, venta) {
     n += 10;
     filas.push({ linea: n, fecha: fecha, cuenta: cuenta, col4: op.col4, debe: debe, haber: haber,
-                 descripcion: desc, boleta: boleta, venta: venta || null });
+                 descripcion: desc, boleta: boleta, cuota: venta ? venta.cuota : '', venta: venta || null });
   }
   Object.keys(grupos).sort(function (a, b) { return claveFecha(a).localeCompare(claveFecha(b)); }).forEach(function (f) {
     var total = 0, gasto = gastoDia[f] || 0;
     grupos[f].forEach(function (v) {
       var desc = v.tipo === 'F' ? 'Pago factura ' + v.numero :
                  v.numero ? 'Pago boleta ' + v.numero : 'Pago sin boleta';
-      agregar(op.tipoFecha === 'venta' ? v.fechaVenta : f, op.ctaVenta, '', v.monto, desc, v.numero, v);
+      var cuenta = v.cuenta || (v.tipo === 'F' ? op.ctaFactura : op.ctaVenta);
+      agregar(op.tipoFecha === 'venta' ? v.fechaVenta : f, cuenta, '', v.monto, desc, v.numero, v);
       total += v.monto;
     });
     if (gasto) {
@@ -145,12 +122,14 @@ function generarAsiento(ventas, op) {
   });
   return filas;
 }
-function generarCsv(filas, miles, fechaTexto) {
+function generarCsv(filas, miles, fechaTexto, conCuota) {
   function monto(x) { return x === '' ? '' : (miles ? conMiles(x) : x); }
   function celda(x) { x = String(x); if (/^="[^"]*"$/.test(x)) return x; return /[;"\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
-  var out = ['linea;fecha;cuenta;;debe;haber;descripcion;boleta'];
+  var out = ['linea;fecha;cuenta;;debe;haber;descripcion;boleta' + (conCuota ? ';cuota' : '')];
   filas.forEach(function (f) {
-    out.push([f.linea, fechaTexto ? '="' + f.fecha + '"' : f.fecha, f.cuenta, f.col4, monto(f.debe), monto(f.haber), f.descripcion, f.boleta].map(celda).join(';'));
+    var r = [f.linea, fechaTexto ? '="' + f.fecha + '"' : f.fecha, f.cuenta, f.col4, monto(f.debe), monto(f.haber), f.descripcion, f.boleta];
+    if (conCuota) r.push(f.cuota || '');
+    out.push(r.map(celda).join(';'));
   });
   return out.join('\r\n') + '\r\n';
 }
@@ -158,8 +137,235 @@ function generarCsv(filas, miles, fechaTexto) {
 
 <script>
 (function () {
-  var cargados = [], errores = [], filas = [];
-  function $(id) { return document.getElementById(id); }
+  var CUENTAS = [
+    ['1130004', 'Cliente con boleta'],
+    ['1140011', 'Valor en cobro boleta'],
+    ['1140002', 'Valor en cobro factura']
+  ];
+  var INPUT = 'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+  var CHECK = 'h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500';
+  var modulos = {};
+
+  function plantilla(p, defs) {
+    function chk(id, label, on) {
+      return '<label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="' + p + '_' + id + '"' + (on ? ' checked' : '') + ' class="' + CHECK + '">' + label + '</label>';
+    }
+    function cta(id, label, val) {
+      var opts = CUENTAS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === val ? ' selected' : '') + '>' + c[0] + ' · ' + c[1] + '</option>'; }).join('');
+      return '<label class="block text-sm font-medium text-slate-600">' + label + '<select id="' + p + '_' + id + '" class="mt-1 block w-full ' + INPUT + '">' + opts + '</select></label>';
+    }
+    function txt(id, label, val) {
+      return '<label class="block text-sm font-medium text-slate-600">' + label + '<input type="text" id="' + p + '_' + id + '" value="' + val + '" class="mt-1 block w-full ' + INPUT + '"></label>';
+    }
+    return '' +
+    '<div class="space-y-5">' +
+    '<section class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">' +
+      '<label for="' + p + '_archivos" class="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 px-4 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40">' +
+        '<span class="text-sm font-semibold text-indigo-600">Seleccionar archivos .dat / .csv / .xls de ' + defs.titulo + '</span>' +
+        '<span class="mt-1 text-xs text-slate-500">Puedes elegir varios a la vez. Si un archivo es del otro medio de pago, se carga en su pestaña.</span>' +
+        '<input type="file" id="' + p + '_archivos" accept=".dat,.csv,.txt,.xls" multiple class="mt-3 text-xs text-slate-500 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-white hover:file:bg-indigo-700">' +
+      '</label>' +
+      '<div class="mt-3 text-right"><button type="button" id="' + p + '_limpiar" class="rounded-md px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-300 hover:bg-slate-100">Limpiar</button></div>' +
+    '</section>' +
+    '<div class="grid gap-5 md:grid-cols-2">' +
+      '<section class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">' +
+        '<h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Opciones</h2>' +
+        '<label class="block text-sm font-medium text-slate-600">Fecha del asiento' +
+          '<select id="' + p + '_tipoFecha" class="mt-1 block w-full ' + INPUT + '"><option value="abono">Fecha de abono</option><option value="venta">Fecha de venta (por documento)</option></select></label>' +
+        '<div class="mt-4 flex flex-wrap gap-x-5 gap-y-2">' +
+          chk('incB', 'Boletas (B)', true) + chk('incF', 'Facturas (F)', false) + chk('incS', 'Sin número o formato inválido (completar a mano)', true) +
+          chk('fechaTexto', 'Fecha como texto (Excel)', true) + chk('miles', 'CSV con punto de miles', false) +
+        '</div>' +
+      '</section>' +
+      '<section class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">' +
+        '<h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Cuentas</h2>' +
+        '<div class="grid grid-cols-2 gap-3">' +
+          cta('ctaVenta', 'Venta boleta (por defecto)', defs.ctaVenta) + cta('ctaFactura', 'Venta factura (por defecto)', defs.ctaFactura) +
+          txt('ctaBanco', 'Banco', '1111020') + txt('ctaGasto', 'Gasto bancario', '5526001') + txt('col4', 'Columna 4', '1000000') +
+        '</div>' +
+      '</section>' +
+    '</div>' +
+    '<div id="' + p + '_mensajes" class="space-y-2"></div>' +
+    '<section class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">' +
+      '<div class="overflow-x-auto"><table class="min-w-full text-sm">' +
+        '<thead class="bg-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-600"><tr>' +
+          '<th class="px-3 py-2">linea</th><th class="px-3 py-2">fecha</th><th class="px-3 py-2">cuenta</th><th class="px-3 py-2"></th>' +
+          '<th class="px-3 py-2 text-right">debe</th><th class="px-3 py-2 text-right">haber</th><th class="px-3 py-2">descripcion</th>' +
+          '<th class="px-3 py-2">cuota</th><th class="px-3 py-2">boleta</th></tr></thead>' +
+        '<tbody id="' + p + '_cuerpo" class="divide-y divide-slate-100"></tbody><tfoot id="' + p + '_pie"></tfoot>' +
+      '</table></div>' +
+      '<p id="' + p + '_vacio" class="px-4 py-10 text-center text-sm text-slate-400">Aún no hay datos. Carga un archivo para ver el asiento.</p>' +
+    '</section>' +
+    '<div class="flex justify-end"><button type="button" id="' + p + '_exportar" disabled class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300">Exportar CSV</button></div>' +
+    '</div>';
+  }
+
+  function crearModulo(p, defs) {
+    var raiz = document.getElementById('panel-' + p);
+    raiz.innerHTML = plantilla(p, defs);
+    var cargados = [], avisos = [], errores = [], filas = [];
+    function $(id) { return document.getElementById(p + '_' + id); }
+
+    function ventasUnicas() {
+      var vistos = {}, lista = [], dup = 0;
+      cargados.forEach(function (a) {
+        a.ventas.forEach(function (v) {
+          if (vistos[v.id]) { dup++; return; }
+          vistos[v.id] = true; lista.push(v);
+        });
+      });
+      return { lista: lista, dup: dup };
+    }
+    function mensaje(texto, clase) {
+      var el = document.createElement('p');
+      el.textContent = texto;
+      el.className = 'rounded-lg px-3 py-2 text-sm ' + (clase === 'ok' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' :
+        clase === 'info' ? 'bg-sky-50 text-sky-800 ring-1 ring-sky-200' : 'bg-red-50 text-red-800 ring-1 ring-red-200');
+      $('mensajes').appendChild(el);
+    }
+    function botonQuitar(venta, texto) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = texto;
+      b.title = 'Quita la línea del asiento; su comisión sigue contando en el gasto bancario';
+      b.className = 'ml-2 rounded-md px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50';
+      b.addEventListener('click', function () {
+        if (venta.tipo === 'S' || venta.tipo === 'B') venta.tipo = 'F';
+        venta.quitada = true; render();
+      });
+      return b;
+    }
+    function selectorCuenta(f) {
+      var sel = document.createElement('select');
+      sel.className = 'rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+      var lista = CUENTAS.slice();
+      if (!lista.some(function (c) { return c[0] === f.cuenta; })) lista.push([f.cuenta, '']);
+      lista.forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = c[0]; o.textContent = c[0] + (c[1] ? ' · ' + c[1] : '');
+        sel.appendChild(o);
+      });
+      sel.value = f.cuenta;
+      sel.addEventListener('change', function () { f.venta.cuenta = this.value; render(); });
+      return sel;
+    }
+
+    function render() {
+      var u = ventasUnicas();
+      filas = generarAsiento(u.lista, {
+        tipoFecha: $('tipoFecha').value,
+        incluir: { B: $('incB').checked, F: $('incF').checked, S: $('incS').checked },
+        ctaVenta: $('ctaVenta').value, ctaFactura: $('ctaFactura').value,
+        ctaBanco: $('ctaBanco').value.trim(), ctaGasto: $('ctaGasto').value.trim(), col4: $('col4').value.trim()
+      });
+
+      $('mensajes').textContent = '';
+      avisos.forEach(function (e) { mensaje(e, 'info'); });
+      errores.forEach(function (e) { mensaje(e, 'error'); });
+      cargados.forEach(function (a) {
+        var neto = a.ventas.reduce(function (s, v) { return s + v.monto - v.gasto; }, 0);
+        var cuadra = a.totalAbono === neto;
+        mensaje(a.nombre + ': ' + a.ventas.length + ' ventas ' + (a.medio ? a.medio.toLowerCase() : '') +
+          (a.omitidas ? ', ' + a.omitidas + ' filas omitidas' : '') +
+          ' | neto calculado ' + conMiles(neto) + ' / total abono archivo ' +
+          (a.totalAbono === null ? '?' : conMiles(a.totalAbono)) + (cuadra ? ' ✔' : ' ✘ REVISAR'),
+          cuadra ? 'ok' : 'error');
+      });
+      if (u.dup) mensaje(u.dup + ' ventas repetidas entre archivos fueron ignoradas.', 'error');
+      var pend = filas.filter(function (f) { return f.venta && !f.boleta; }).length;
+      if (pend) mensaje(pend + ' venta(s) sin número de boleta válido: complétalas en la columna "boleta" (celdas amarillas) antes de exportar.', 'error');
+      var quitadas = u.lista.filter(function (v) { return v.quitada; });
+      if (quitadas.length) {
+        var q = document.createElement('p');
+        q.className = 'flex items-center justify-between rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200';
+        var qt = document.createElement('span');
+        qt.textContent = quitadas.length + ' factura(s) quitada(s) del asiento por $' + conMiles(quitadas.reduce(function (s, v) { return s + v.monto; }, 0)) + ' (su comisión sigue incluida en el gasto bancario).';
+        var qb = document.createElement('button');
+        qb.type = 'button'; qb.textContent = 'Restaurar';
+        qb.className = 'ml-3 rounded-md px-2 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-white';
+        qb.addEventListener('click', function () { quitadas.forEach(function (v) { v.quitada = false; }); render(); });
+        q.appendChild(qt); q.appendChild(qb); $('mensajes').appendChild(q);
+      }
+      var excl = u.lista.length - quitadas.length - filas.filter(function (f) { return f.venta; }).length;
+      if (excl) mensaje(excl + ' ventas excluidas por el filtro (sus montos no están en el asiento, pero su comisión sí está en el gasto bancario).', 'error');
+
+      var tbody = $('cuerpo'); tbody.textContent = '';
+      var td = 0, th = 0;
+      filas.forEach(function (f) {
+        var tr = document.createElement('tr');
+        tr.className = (f.venta && !f.boleta) ? 'bg-amber-50' : 'hover:bg-slate-50';
+        function celda(contenido, clases) {
+          var c = document.createElement('td');
+          c.className = 'px-3 py-2 whitespace-nowrap ' + (clases || '');
+          if (typeof contenido === 'string' || typeof contenido === 'number') c.textContent = contenido; else c.appendChild(contenido);
+          tr.appendChild(c);
+        }
+        celda(f.linea, 'text-slate-400');
+        celda(f.fecha);
+        celda(f.venta ? selectorCuenta(f) : f.cuenta);
+        celda(f.col4);
+        celda(f.debe === '' ? '' : conMiles(f.debe), 'text-right tabular-nums');
+        celda(f.haber === '' ? '' : conMiles(f.haber), 'text-right tabular-nums');
+        celda(f.descripcion);
+        celda(f.cuota || '', 'text-slate-600');
+        var cb = document.createElement('div');
+        if (f.venta && !f.boleta) {
+          var inp = document.createElement('input');
+          inp.type = 'text'; inp.value = ''; inp.placeholder = f.venta.sugerido ? 'ej. ' + f.venta.sugerido : 'N° boleta';
+          inp.className = 'w-28 rounded-md border border-amber-300 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400';
+          inp.addEventListener('change', function () {
+            f.venta.numero = this.value.replace(/\D/g, '');
+            f.venta.tipo = f.venta.numero ? 'B' : 'S';
+            render();
+          });
+          cb.appendChild(inp);
+          cb.appendChild(botonQuitar(f.venta, 'Es factura · quitar'));
+        } else {
+          cb.appendChild(document.createTextNode(f.boleta));
+          if (f.venta && f.venta.tipo === 'F') cb.appendChild(botonQuitar(f.venta, 'Quitar'));
+        }
+        celda(cb);
+        $('cuerpo').appendChild(tr);
+        td += f.debe || 0; th += f.haber || 0;
+      });
+
+      $('pie').innerHTML = filas.length ?
+        '<tr class="bg-slate-100 font-semibold border-t-2 border-slate-300"><td colspan="4" class="px-3 py-2">TOTALES</td>' +
+        '<td class="px-3 py-2 text-right tabular-nums">' + conMiles(td) + '</td><td class="px-3 py-2 text-right tabular-nums">' + conMiles(th) + '</td>' +
+        '<td colspan="3" class="px-3 py-2 ' + (td === th ? 'text-emerald-700">✔ Cuadrado' : 'text-red-700">✘ Descuadrado') + '</td></tr>' : '';
+      $('exportar').disabled = !filas.length;
+      $('vacio').classList.toggle('hidden', !!filas.length);
+    }
+
+    ['tipoFecha', 'incB', 'incF', 'incS', 'ctaVenta', 'ctaFactura', 'ctaBanco', 'ctaGasto', 'col4'].forEach(function (id) {
+      $(id).addEventListener('change', render);
+    });
+    $('archivos').addEventListener('change', function () {
+      var files = Array.prototype.slice.call(this.files);
+      this.value = '';
+      cargarArchivos(files, p);
+    });
+    $('limpiar').addEventListener('click', function () { cargados = []; avisos = []; errores = []; render(); });
+    $('exportar').addEventListener('click', function () {
+      var csv = generarCsv(filas, $('miles').checked, $('fechaTexto').checked, p === 'credito');
+      var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'asiento_transbank_' + p + '.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    render();
+    return {
+      agregar: function (r) {
+        cargados = cargados.filter(function (c) { return c.nombre !== r.nombre; });
+        cargados.push(r);
+      },
+      aviso: function (t) { avisos.push(t); },
+      errores: function (e) { errores = e; },
+      render: render
+    };
+  }
 
   function leerArchivo(file) {
     return file.arrayBuffer().then(function (buf) {
@@ -167,144 +373,41 @@ function generarCsv(filas, miles, fechaTexto) {
       catch (e) { return new TextDecoder('windows-1252').decode(buf); }
     });
   }
-
-  $('archivos').addEventListener('change', function () {
-    var files = Array.prototype.slice.call(this.files);
-    this.value = '';
-    errores = [];
+  // Cada archivo va al módulo que corresponde a su medio de pago
+  function cargarArchivos(files, origen) {
+    var errs = [];
     Promise.all(files.map(function (f) {
       return leerArchivo(f).then(function (t) { return parsearDat(t, f.name); })
-        .catch(function (e) { errores.push(e.message); return null; });
+        .catch(function (e) { errs.push(e.message); return null; });
     })).then(function (res) {
       res.filter(Boolean).forEach(function (r) {
-        cargados = cargados.filter(function (c) { return c.nombre !== r.nombre; });
-        cargados.push(r);
+        var destino = moduloDeMedio(r.medio);
+        modulos[destino].agregar(r);
+        if (destino !== origen) modulos[origen].aviso(r.nombre + ' es de ' + r.medio.toLowerCase() + ': se cargó en la pestaña ' + (destino === 'credito' ? 'Crédito' : 'Débito / Prepago') + '.');
       });
-      render();
+      modulos[origen].errores(errs);
+      modulos.debito.render(); modulos.credito.render();
     });
+  }
+
+  function mostrarTab(nombre) {
+    ['debito', 'credito'].forEach(function (t) {
+      document.getElementById('panel-' + t).classList.toggle('hidden', t !== nombre);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs a'), function (a) {
+      var on = a.getAttribute('data-tab') === nombre;
+      a.setAttribute('aria-selected', on ? 'true' : 'false');
+      a.className = 'block border-b-2 px-4 py-3 text-sm font-semibold transition ' +
+        (on ? 'active border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700');
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs a'), function (a) {
+    a.addEventListener('click', function (ev) { ev.preventDefault(); mostrarTab(a.getAttribute('data-tab')); });
   });
 
-  function ventasUnicas() {
-    var vistos = {}, lista = [], dup = 0;
-    cargados.forEach(function (a) {
-      a.ventas.forEach(function (v) {
-        if (vistos[v.id]) { dup++; return; }
-        vistos[v.id] = true; lista.push(v);
-      });
-    });
-    return { lista: lista, dup: dup };
-  }
-
-  function mensaje(texto, clase) {
-    var p = document.createElement('p');
-    p.textContent = texto; p.className = 'rounded-lg px-3 py-2 text-sm ' + (clase === 'ok' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' : 'bg-red-50 text-red-800 ring-1 ring-red-200');
-    $('mensajes').appendChild(p);
-  }
-
-  function botonQuitar(venta, texto) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.textContent = texto;
-    b.title = 'Quita la línea del asiento; su comisión sigue contando en el gasto bancario';
-    b.className = 'ml-2 rounded-md px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50';
-    b.addEventListener('click', function () {
-      if (venta.tipo === 'S' || venta.tipo === 'B') venta.tipo = 'F';
-      venta.quitada = true; render();
-    });
-    return b;
-  }
-
-  function render() {
-    var u = ventasUnicas();
-    filas = generarAsiento(u.lista, {
-      tipoFecha: $('tipoFecha').value,
-      incluir: { B: $('incB').checked, F: $('incF').checked, S: $('incS').checked },
-      ctaVenta: $('ctaVenta').value.trim(), ctaBanco: $('ctaBanco').value.trim(),
-      ctaGasto: $('ctaGasto').value.trim(), col4: $('col4').value.trim()
-    });
-
-    $('mensajes').textContent = '';
-    errores.forEach(function (e) { mensaje(e, 'error'); });
-    cargados.forEach(function (a) {
-      var neto = a.ventas.reduce(function (s, v) { return s + v.monto - v.gasto; }, 0);
-      var cuadra = a.totalAbono === neto;
-      mensaje(a.nombre + ': ' + a.ventas.length + ' ventas ' + (a.medio || 'débito') +
-        (a.omitidas ? ', ' + a.omitidas + ' filas omitidas' : '') +
-        ' | neto calculado ' + conMiles(neto) + ' / total abono archivo ' +
-        (a.totalAbono === null ? '?' : conMiles(a.totalAbono)) + (cuadra ? ' ✔' : ' ✘ REVISAR'),
-        cuadra ? 'ok' : 'error');
-    });
-    if (u.dup) mensaje(u.dup + ' ventas repetidas entre archivos fueron ignoradas.', 'error');
-    var pend = filas.filter(function (f) { return f.venta && !f.boleta; }).length;
-    if (pend) mensaje(pend + ' venta(s) sin número de boleta válido: complétalas en la columna "boleta" (celdas amarillas) antes de exportar.', 'error');
-    var quitadas = u.lista.filter(function (v) { return v.quitada; });
-    if (quitadas.length) {
-      var q = document.createElement('p');
-      q.className = 'flex items-center justify-between rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200';
-      var qt = document.createElement('span');
-      qt.textContent = quitadas.length + ' factura(s) quitada(s) del asiento por $' + conMiles(quitadas.reduce(function (s, v) { return s + v.monto; }, 0)) + ' (su comisión sigue incluida en el gasto bancario).';
-      var qb = document.createElement('button');
-      qb.type = 'button'; qb.textContent = 'Restaurar';
-      qb.className = 'ml-3 rounded-md px-2 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-white';
-      qb.addEventListener('click', function () { quitadas.forEach(function (v) { v.quitada = false; }); render(); });
-      q.appendChild(qt); q.appendChild(qb); $('mensajes').appendChild(q);
-    }
-    var excl = u.lista.length - quitadas.length - filas.filter(function (f) { return f.venta; }).length;
-    if (excl) mensaje(excl + ' ventas excluidas por el filtro (sus montos no están en el asiento, pero su comisión sí está en el gasto bancario).', 'error');
-
-    var tbody = $('cuerpo'); tbody.textContent = '';
-    var td = 0, th = 0;
-    filas.forEach(function (f) {
-      var tr = document.createElement('tr');
-      tr.className = (f.venta && !f.boleta) ? 'bg-amber-50' : 'hover:bg-slate-50';
-      [f.linea, f.fecha, f.cuenta, f.col4,
-       f.debe === '' ? '' : conMiles(f.debe), f.haber === '' ? '' : conMiles(f.haber),
-       f.descripcion].forEach(function (val, i) {
-        var c = document.createElement('td');
-        c.textContent = val;
-        c.className = 'px-3 py-2 whitespace-nowrap' + (i === 4 || i === 5 ? ' text-right tabular-nums' : '') + (i === 0 ? ' text-slate-400' : '');
-        tr.appendChild(c);
-      });
-      var cb = document.createElement('td'); cb.className = 'px-3 py-2 whitespace-nowrap';
-      if (f.venta && (!f.boleta || f.venta.manual)) {
-        var inp = document.createElement('input');
-        inp.type = 'text'; inp.value = f.boleta; inp.placeholder = 'N° boleta'; inp.className = 'w-28 rounded-md border border-amber-300 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400';
-        inp.addEventListener('change', function () {
-          f.venta.numero = this.value.replace(/\D/g, '');
-          f.venta.tipo = f.venta.numero ? 'B' : 'S';
-          f.venta.manual = true;
-          render();
-        });
-        cb.appendChild(inp);
-        cb.appendChild(botonQuitar(f.venta, 'Es factura · quitar'));
-      } else {
-        cb.appendChild(document.createTextNode(f.boleta));
-        if (f.venta && f.venta.tipo === 'F') cb.appendChild(botonQuitar(f.venta, 'Quitar'));
-      }
-      tr.appendChild(cb);
-      tbody.appendChild(tr);
-      td += f.debe || 0; th += f.haber || 0;
-    });
-
-    $('pie').innerHTML = filas.length ?
-      '<tr class="bg-slate-100 font-semibold border-t-2 border-slate-300"><td colspan="4" class="px-3 py-2">TOTALES</td>' +
-      '<td class="px-3 py-2 text-right tabular-nums">' + conMiles(td) + '</td><td class="px-3 py-2 text-right tabular-nums">' + conMiles(th) + '</td>' +
-      '<td colspan="2" class="px-3 py-2 ' + (td === th ? 'text-emerald-700">✔ Cuadrado' : 'text-red-700">✘ Descuadrado') + '</td></tr>' : '';
-    $('exportar').disabled = !filas.length;
-    $('vacio').classList.toggle('hidden', !!filas.length);
-  }
-
-  ['tipoFecha', 'incB', 'incF', 'incS', 'ctaVenta', 'ctaBanco', 'ctaGasto', 'col4'].forEach(function (id) {
-    $(id).addEventListener('change', render);
-  });
-  $('limpiar').addEventListener('click', function () { cargados = []; errores = []; render(); });
-  $('exportar').addEventListener('click', function () {
-    var blob = new Blob(['\uFEFF' + generarCsv(filas, $('miles').checked, $('fechaTexto').checked)], { type: 'text/csv;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'asiento_transbank_debito.csv';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  });
+  modulos.debito = crearModulo('debito', { titulo: 'débito o prepago', ctaVenta: '1130004', ctaFactura: '1140002' });
+  modulos.credito = crearModulo('credito', { titulo: 'crédito', ctaVenta: '1140011', ctaFactura: '1140002' });
+  mostrarTab('debito');
 })();
 </script>
 </body>
