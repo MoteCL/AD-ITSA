@@ -29,10 +29,14 @@ function aNumero(t) {
 function conMiles(n) {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
-// 0000B41462 => {tipo:'B', numero:'41462'}
+// 0000B41462 | F/ 37843 | B/123 | 41691 (sin letra = boleta); 0000000000, N/A, 00001 => sin número válido
 function leerDocumento(t) {
-  var m = String(t || '').trim().match(/^0*([BF])0*(\d+)$/i);
-  return m ? { tipo: m[1].toUpperCase(), numero: m[2] } : { tipo: 'S', numero: '' };
+  var s = String(t || '').trim();
+  var m = s.match(/^0*([BF])\s*\/?\s*0*([1-9]\d*)$/i);
+  if (m) return { tipo: m[1].toUpperCase(), numero: m[2] };
+  m = s.match(/^0*([1-9]\d{2,})$/);
+  if (m) return { tipo: 'B', numero: m[1] };
+  return { tipo: 'S', numero: '' };
 }
 // 0000007639 (sin letra) => '7639' como sugerencia; 0000000000 / N/A => ''
 function sugerirNumero(t) {
@@ -46,11 +50,24 @@ function leerCuota(t) {
 }
 var MEDIOS = ['Debito', 'Prepago', 'Credito'];
 
+function dividir(linea, d) {
+  if (linea.indexOf('"') < 0) return linea.split(d);
+  var out = [], cur = '', q = false;
+  for (var i = 0; i < linea.length; i++) {
+    var ch = linea.charAt(i);
+    if (ch === '"') { if (q && linea.charAt(i + 1) === '"') { cur += '"'; i++; } else q = !q; }
+    else if (ch === d && !q) { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
 function parsearDat(texto, nombre) {
   var lineas = texto.replace(/^\uFEFF/, '').split(/\r?\n/);
   var inicio = -1, totalAbono = null, medio = '';
+  var dm = texto.match(/^Tipo de movimiento([;,\t])/m), d = dm ? dm[1] : ';';
   for (var i = 0; i < lineas.length; i++) {
-    var c = lineas[i].split(';');
+    var c = dividir(lineas[i], d);
     var k = c[0].trim();
     if (k === 'Medio de pago') medio = (c[1] || '').trim();
     if (k === 'Total abono') totalAbono = aNumero(c[1]);
@@ -58,7 +75,7 @@ function parsearDat(texto, nombre) {
   }
   if (inicio < 0) throw new Error(nombre + ': no se encontró la tabla "Tipo de movimiento"');
 
-  var cab = lineas[inicio].split(';').map(function (x) { return x.trim(); });
+  var cab = dividir(lineas[inicio], d).map(function (x) { return x.trim(); });
   var requeridas = ['Medio de pago', 'Fecha de movimiento', 'Fecha de abono/retencion', 'Nro de cuota',
     'Monto venta valido para abono (+)', 'Comision Transbank (-)', 'IVA comision Transbank (-)', 'Nro de boleta'];
   requeridas.forEach(function (r) {
@@ -68,7 +85,7 @@ function parsearDat(texto, nombre) {
   var ventas = [], omitidas = 0;
   lineas.slice(inicio + 1).forEach(function (l) {
     if (!l.trim()) return;
-    var c = l.split(';');
+    var c = dividir(l, d);
     function v(col) { var p = cab.indexOf(col); return p < 0 ? '' : (c[p] || '').trim(); }
     if (v('Tipo de movimiento') !== 'Venta' || MEDIOS.indexOf(v('Medio de pago')) < 0) { omitidas++; return; }
     var doc = leerDocumento(v('Nro de boleta'));
@@ -82,7 +99,11 @@ function parsearDat(texto, nombre) {
       gasto: aNumero(v('Comision Transbank (-)')) + aNumero(v('IVA comision Transbank (-)')) +
              aNumero(v('Comision asociada a producto (-)')) + aNumero(v('IVA asociada a producto (-)')),
       tipo: doc.tipo, numero: doc.numero, sugerido: sugerirNumero(v('Nro de boleta')),
-      cuota: leerCuota(v('Nro de cuota')), local: v('Codigo de comercio')
+      montoOriginal: aNumero(v('Monto original de venta')),
+      cuota: leerCuota(v('Nro de cuota')),
+      cuotaNum: parseInt(leerCuota(v('Nro de cuota')).split('/')[0], 10) || 0,
+      cuotaTotal: parseInt(leerCuota(v('Nro de cuota')).split('/')[1], 10) || 0,
+      local: v('Codigo de comercio')
     });
   });
   return { nombre: nombre, medio: medio, ventas: ventas, omitidas: omitidas, totalAbono: totalAbono };
@@ -100,18 +121,33 @@ function generarAsiento(ventas, op) {
     (grupos[v.fechaAbono] = grupos[v.fechaAbono] || []).push(v);
   });
   var filas = [], n = 0;
-  function agregar(fecha, cuenta, debe, haber, desc, boleta, venta) {
+  function agregar(fecha, cuenta, debe, haber, desc, boleta, venta, cuota, pend) {
     n += 10;
     filas.push({ linea: n, fecha: fecha, cuenta: cuenta, col4: op.col4, debe: debe, haber: haber,
-                 descripcion: desc, boleta: boleta, cuota: venta ? venta.cuota : '', venta: venta || null });
+                 descripcion: desc, boleta: boleta, cuota: cuota || '', pend: !!pend, venta: venta || null });
   }
   Object.keys(grupos).sort(function (a, b) { return claveFecha(a).localeCompare(claveFecha(b)); }).forEach(function (f) {
     var total = 0, gasto = gastoDia[f] || 0;
     grupos[f].forEach(function (v) {
-      var desc = v.tipo === 'F' ? 'Pago factura ' + v.numero :
-                 v.numero ? 'Pago boleta ' + v.numero : 'Pago sin boleta';
-      var cuenta = v.cuenta || (v.tipo === 'F' ? op.ctaFactura : op.ctaVenta);
-      agregar(op.tipoFecha === 'venta' ? v.fechaVenta : f, cuenta, '', v.monto, desc, v.numero, v);
+      var fl = op.tipoFecha === 'venta' ? v.fechaVenta : f;
+      if (op.credito) {
+        var ref = (v.tipo === 'F' ? 'F/' : 'B/') + (v.numero || 'sin boleta');
+        var cuenta = v.cuenta || (v.tipo === 'F' ? op.ctaFactura : (v.cuotaTotal > 1 ? op.ctaCobro : op.ctaVenta));
+        var primera = v.tipo !== 'F' && v.cuotaNum === 1 && v.cuotaTotal > 1 && v.montoOriginal > 0;
+        if (primera) {
+          // primera cuota de una boleta: se reconoce el cliente por el total y se deja en cobro menos la cuota pagada
+          var tot = v.cuotaTotal + 'C', cobro = v.cuenta || op.ctaCobro;
+          agregar(fl, op.ctaVenta, '', v.montoOriginal, ref + ' ' + tot, v.numero, null, tot, !v.numero);
+          agregar(fl, cobro, v.montoOriginal, '', ref + ' ' + tot, v.numero, null, tot, !v.numero);
+          agregar(fl, cobro, '', v.monto, ref + ' ' + v.cuota, v.numero, v, v.cuota);
+        } else {
+          agregar(fl, cuenta, '', v.monto, ref + (v.cuota ? ' ' + v.cuota : ''), v.numero, v, v.cuota);
+        }
+      } else {
+        var desc = v.tipo === 'F' ? 'Pago factura ' + v.numero :
+                   v.numero ? 'Pago boleta ' + v.numero : 'Pago sin boleta';
+        agregar(fl, v.cuenta || (v.tipo === 'F' ? op.ctaFactura : op.ctaVenta), '', v.monto, desc, v.numero, v, v.cuota);
+      }
       total += v.monto;
     });
     if (gasto) {
@@ -180,7 +216,7 @@ function generarCsv(filas, miles, fechaTexto, conCuota) {
       '<section class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">' +
         '<h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Cuentas</h2>' +
         '<div class="grid grid-cols-2 gap-3">' +
-          cta('ctaVenta', 'Venta boleta (por defecto)', defs.ctaVenta) + cta('ctaFactura', 'Venta factura (por defecto)', defs.ctaFactura) +
+          defs.ctas.map(function (c) { return cta(c[0], c[1], c[2]); }).join('') +
           txt('ctaBanco', 'Banco', '1111020') + txt('ctaGasto', 'Gasto bancario', '5526001') + txt('col4', 'Columna 4', '1000000') +
         '</div>' +
       '</section>' +
@@ -254,7 +290,7 @@ function generarCsv(filas, miles, fechaTexto, conCuota) {
       filas = generarAsiento(u.lista, {
         tipoFecha: $('tipoFecha').value,
         incluir: { B: $('incB').checked, F: $('incF').checked, S: $('incS').checked },
-        ctaVenta: $('ctaVenta').value, ctaFactura: $('ctaFactura').value,
+        credito: p === 'credito', ctaVenta: $('ctaVenta').value, ctaFactura: $('ctaFactura').value, ctaCobro: $('ctaCobro') ? $('ctaCobro').value : '',
         ctaBanco: $('ctaBanco').value.trim(), ctaGasto: $('ctaGasto').value.trim(), col4: $('col4').value.trim()
       });
 
@@ -292,7 +328,7 @@ function generarCsv(filas, miles, fechaTexto, conCuota) {
       var td = 0, th = 0;
       filas.forEach(function (f) {
         var tr = document.createElement('tr');
-        tr.className = (f.venta && !f.boleta) ? 'bg-amber-50' : 'hover:bg-slate-50';
+        tr.className = (f.pend || (f.venta && !f.boleta)) ? 'bg-amber-50' : 'hover:bg-slate-50';
         function celda(contenido, clases) {
           var c = document.createElement('td');
           c.className = 'px-3 py-2 whitespace-nowrap ' + (clases || '');
@@ -336,8 +372,8 @@ function generarCsv(filas, miles, fechaTexto, conCuota) {
       $('vacio').classList.toggle('hidden', !!filas.length);
     }
 
-    ['tipoFecha', 'incB', 'incF', 'incS', 'ctaVenta', 'ctaFactura', 'ctaBanco', 'ctaGasto', 'col4'].forEach(function (id) {
-      $(id).addEventListener('change', render);
+    ['tipoFecha', 'incB', 'incF', 'incS', 'ctaVenta', 'ctaFactura', 'ctaCobro', 'ctaBanco', 'ctaGasto', 'col4'].forEach(function (id) {
+      if ($(id)) $(id).addEventListener('change', render);
     });
     $('archivos').addEventListener('change', function () {
       var files = Array.prototype.slice.call(this.files);
@@ -405,8 +441,8 @@ function generarCsv(filas, miles, fechaTexto, conCuota) {
     a.addEventListener('click', function (ev) { ev.preventDefault(); mostrarTab(a.getAttribute('data-tab')); });
   });
 
-  modulos.debito = crearModulo('debito', { titulo: 'débito o prepago', ctaVenta: '1130004', ctaFactura: '1140002' });
-  modulos.credito = crearModulo('credito', { titulo: 'crédito', ctaVenta: '1140011', ctaFactura: '1140002' });
+  modulos.debito = crearModulo('debito', { titulo: 'débito o prepago', ctas: [['ctaVenta', 'Venta boleta (por defecto)', '1130004'], ['ctaFactura', 'Venta factura (por defecto)', '1140002']] });
+  modulos.credito = crearModulo('credito', { titulo: 'crédito', ctas: [['ctaVenta', 'Cliente con boleta (venta sin cuotas)', '1130004'], ['ctaCobro', 'Valor en cobro boleta (cuotas)', '1140011'], ['ctaFactura', 'Valor en cobro factura', '1140002']] });
   mostrarTab('debito');
 })();
 </script>
